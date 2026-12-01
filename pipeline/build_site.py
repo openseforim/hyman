@@ -239,7 +239,8 @@ if __name__ == "__main__":
 def _os_postbuild():
     import subprocess
     from pathlib import Path as _P
-    claude = _P(__file__).resolve().parents[2]
+    # the folder that holds openseforim-site: works from hyman-toldot/pipeline/ and from the hyman-mt-test data folder
+    claude = next(p for p in _P(__file__).resolve().parents if (p / "openseforim-site").exists())
     tool = claude / "openseforim-site" / "tools" / "postbuild.py"
     if not tool.exists():
         sys.exit(f"Open Seforim postbuild not found: {tool} (clone openseforim-site beside this repo)")
