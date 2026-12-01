@@ -149,40 +149,58 @@ def main():
            '<p class="nav"><a href="../index.html">About this translation</a> · '
            f'<a href="{ws_url("תולדות תנאים ואמוראים")}">Hebrew on Wikisource</a></p>',
            f'<div class="note">{len(built)} entries in English, machine-translated by {MODEL_NAME} from the Hebrew Wikisource '
-           'text, paragraph by paragraph next to the Hebrew. Gray entries are short cross-references '
-           '("see entry …") or entries not transcribed on Wikisource yet. The number after each entry is its length '
-           'in Hebrew words.</div>',
+           'text, paragraph by paragraph next to the Hebrew. Open a letter to see its entries, or type a name to filter. '
+           'Short cross-references ("see entry …") and entries not yet transcribed on Wikisource have no page '
+           'and are counted under each letter.</div>',
            '<input id="q" type="search" placeholder="Filter by English or Hebrew name…" aria-label="Filter entries">']
-    for letter in LETTER_NAMES:
+    # the list, in the shared contents layout (openseforim-site/tools/toc.py): one closed group per letter.
+    # Short cross-references ("see entry …") and entries not on Wikisource have no page and are counted, not listed.
+    sys.path.insert(0, str(SITE.parent / "openseforim-site" / "tools"))
+    import toc
+    groups, home_items = [], []
+    for letter, lname in LETTER_NAMES.items():
         rs = [r for r in rows if r["letter"] == letter]
         if not rs:
             continue
-        out.append(f'<h2 class="letter">{LETTER_NAMES[letter]} <span class="hn">{letter}</span></h2><ul class="idx">')
-        for r in rs:
-            if r["pageid"] in built_ids:
-                out.append(f'<li><a href="{r["pageid"]}.html">{esc(titles[r["pageid"]])}</a> '
-                           f'<span class="hn">{esc(r["name"])}</span> '
-                           f'<span class="wc" title="Hebrew words">{words(r):,} words</span></li>')
-            else:
-                txt = " ".join(p for p in r["paras"] if not p.startswith("## "))
-                if r["chars"] >= MIN_CHARS:
-                    txt = "(not translated yet)"
-                elif not txt:
-                    txt = "(no text on Wikisource)"
-                out.append(f'<li class="xref"><span class="hn">{esc(r["name"])}</span> — '
-                           f'<span class="hn">{esc(txt)}</span></li>' if not txt.startswith("(") else
-                           f'<li class="xref"><span class="hn">{esc(r["name"])}</span> {txt}</li>')
-        out.append("</ul>")
+        items = [{"href": f'{r["pageid"]}.html', "n": "", "title": esc(titles[r["pageid"]]), "he": r["name"]}
+                 for r in rs if r["pageid"] in built_ids]
+        other = len(rs) - len(items)
+        desc = f'{len(items):,} entries' + (f' · {other} short cross-references or untranscribed entries not listed' if other else "")
+        groups.append({"title": f"{lname} ({letter})", "desc": desc, "open": False, "sections": [{"label": "", "items": items}]})
+        home_items.append({"href": f"mt/index.html#letter-{lname.lower()}", "n": "",
+                           "title": f"{esc(lname)} · {len(items):,} entries", "he": letter})
+    html_toc = toc.render(groups, label="Entries by letter")
+    for g in groups:
+        lname = g["title"].split(" (")[0]
+        html_toc = html_toc.replace(f'<details class="grp"><summary><span class="vt">{esc(g["title"])}</span>',
+                                    f'<details class="grp" id="letter-{lname.lower()}"><summary><span class="vt">{esc(g["title"])}</span>', 1)
+    out.append(html_toc)
     out.append("""<script>
+// filter: show matching entries and open their letters; an address like #letter-alef opens that letter
 const q=document.getElementById('q');
+function openHash(){const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}}
+window.addEventListener('hashchange',openHash);openHash();
 q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
-document.querySelectorAll('ul.idx li').forEach(li=>{li.style.display=!v||li.textContent.toLowerCase().includes(v)?'':'none'});
-document.querySelectorAll('h2.letter').forEach(h=>{const ul=h.nextElementSibling;
-h.style.display=[...ul.children].some(li=>li.style.display!=='none')?'':'none'});});
+document.querySelectorAll('.os-toc ol.ch li').forEach(li=>{li.style.display=!v||li.textContent.toLowerCase().includes(v)?'':'none'});
+document.querySelectorAll('.os-toc details.grp').forEach(d=>{const any=[...d.querySelectorAll('li')].some(li=>li.style.display!=='none');
+d.style.display=any?'':'none';if(v)d.open=any;});});
 </script>""")
     (MT / "index.html").write_text(page("Hyman, Toldot Tannaim ve-Amoraim: machine translation", "\n".join(out),
                                         "All entries of Hyman's Toldot Tannaim ve-Amoraim in English machine translation."),
                                    encoding="utf-8")
+    home = SITE / "index.html"
+    if home.exists():
+        reviewed = [{"href": "r-abba-stam.html", "n": "", "title": "R' Abba (stam)", "he": "ר' אבא (סתם)"},
+                    {"href": "r-yohanan.html", "n": "", "title": "R' Yoḥanan", "he": "ר' יוחנן"}]
+        block = toc.render([
+            {"title": "Reviewed entries", "open": True, "sections": [{"label": "", "items": reviewed}],
+             "desc": "A summary at the top, and each quoted source set out with the Hebrew first"},
+            {"title": "All entries, by letter", "open": True, "sections": [{"label": "", "items": home_items}],
+             "desc": f"{len(built):,} entries in English machine translation, next to the Hebrew"}],
+            note="Wikisource has no entries yet for the letters Mem, Ayin and Pe, and only a few for Yod.")
+        ht = home.read_text(encoding="utf-8")
+        ht = re.sub(r"(<!--toc:start-->\n).*?(<!--toc:end-->)", lambda m: m.group(1) + block + "\n" + m.group(2), ht, flags=re.S)
+        home.write_text(ht, encoding="utf-8")
     print(f"{len(built)} entry pages + index in {MT}")
     write_status(rows, built_ids)
 
