@@ -59,6 +59,7 @@ def esc(s: str) -> str:
 
 def en_html(s: str) -> str:
     s = esc(s)
+    s = re.sub(r"(?<![\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\w*])", r"<i>\1</i>", s)   # the model's *term* = italics
     return re.sub(r"\[([^\[\]]*)\]", r'<span class="tr">[\1]</span>', s)
 
 
