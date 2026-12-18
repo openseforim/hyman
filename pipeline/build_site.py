@@ -154,10 +154,9 @@ def main():
            'Short cross-references ("see entry …") and entries not yet transcribed on Wikisource have no page '
            'and are counted under each letter.</div>',
            '<input id="q" type="search" placeholder="Filter by English or Hebrew name…" aria-label="Filter entries">']
-    # the list, in the shared contents layout (openseforim-site/tools/toc.py): one closed group per letter.
+    # the list, in the shared contents layout (the build kit, oskit.toc): one closed group per letter.
     # Short cross-references ("see entry …") and entries not on Wikisource have no page and are counted, not listed.
-    sys.path.insert(0, str(SITE.parent / "openseforim-site" / "tools"))
-    import toc
+    from oskit import toc
     groups, home_items = [], []
     for letter, lname in LETTER_NAMES.items():
         rs = [r for r in rows if r["letter"] == letter]
@@ -236,16 +235,13 @@ if __name__ == "__main__":
 
 
 # --- Open Seforim post-build: canonical and social tags, descriptions, lang, CSS/JS version stamps.
-# The tool lives in the org site clone (openseforim-site/tools/postbuild.py); the build stops if it is missing or fails.
+# It is in the build kit (openseforim/kit, module oskit.postbuild); the build stops if it fails.
 def _os_postbuild():
-    import subprocess
     from pathlib import Path as _P
-    # the folder that holds openseforim-site: works from hyman-toldot/pipeline/ and from the hyman-mt-test data folder
-    claude = next(p for p in _P(__file__).resolve().parents if (p / "openseforim-site").exists())
-    tool = claude / "openseforim-site" / "tools" / "postbuild.py"
-    if not tool.exists():
-        sys.exit(f"Open Seforim postbuild not found: {tool} (clone openseforim-site beside this repo)")
-    subprocess.run([sys.executable, str(tool), "hyman", str(claude / "hyman-toldot")], check=True)
+    from oskit import postbuild
+    # the folder that holds hyman-toldot: works from hyman-toldot/pipeline/ and from the hyman-mt-test data folder
+    claude = next(p for p in _P(__file__).resolve().parents if (p / "hyman-toldot").exists())
+    postbuild.run("hyman", claude / "hyman-toldot")
 
 
 if __name__ == "__main__":
