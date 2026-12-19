@@ -2,7 +2,7 @@
   "title": "Aaron Hyman, Toldot Tannaim ve-Amoraim: reading edition with English translation",
   "upload_type": "publication",
   "publication_type": "book",
-  "description": "<p>The biographical dictionary of the Talmudic sages: a machine translation of all 1,889 entries, and reviewed sample entries.</p><p>Machine translation paragraph by paragraph (Gemini via OpenRouter), shown next to the Hebrew; two sample entries translated with Claude and checked.</p><p>Read online: <a href=\"https://openseforim.org/hyman/\">https://openseforim.org/hyman/</a></p>",
+  "description": "<p>The biographical dictionary of the Talmudic sages: a machine translation of all 1,889 entries, and reviewed sample entries.</p><p>Machine translation paragraph by paragraph (Gemini via OpenRouter), shown next to the Hebrew; two sample entries translated with Claude and checked.</p><p>Language: Hebrew text with an English translation (ISO 639-3: heb, eng).</p><p>Read online: <a href=\"https://openseforim.org/hyman/\">https://openseforim.org/hyman/</a></p>",
   "creators": [
     {
       "name": "Brand, Ezra"
@@ -15,7 +15,13 @@
     "Hebrew",
     "digital humanities",
     "translation",
-    "digital edition"
+    "digital edition",
+    "Aaron Hyman",
+    "Tannaim",
+    "Amoraim",
+    "rabbinic prosopography",
+    "biographical dictionary",
+    "machine translation"
   ],
   "language": "eng",
   "related_identifiers": [
